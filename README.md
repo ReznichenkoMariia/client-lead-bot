@@ -89,6 +89,12 @@ flowchart LR
 
 ---
 
+## Development Workflow
+
+Built using an **AI-assisted development** workflow (**Google Antigravity / LLM coding assistants**): end-to-end product specification, 7-pillar system architecture, 12-category anti-fraud rules and defensive B2B exceptions, verification edge cases, testing, and deployment setup were defined and validated iteratively while using AI coding assistants to accelerate implementation.
+
+---
+
 ## Source Code Access & License
 
 Copyright © 2026 Mariia Reznichenko. **All Rights Reserved.**
