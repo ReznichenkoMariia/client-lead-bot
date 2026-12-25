@@ -1,0 +1,155 @@
+{
+  "name": "Client Lead Bot -> Airtable CRM & Team Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "client-lead-bot-ingest",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-1",
+      "name": "Client Lead Bot Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "client-lead-bot-ingest"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-fit-or-agreed",
+              "leftValue": "={{ $json.body.status }}",
+              "rightValue": "AGREED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-high-fit",
+              "leftValue": "={{ Number($json.body.fit_score || 0) }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      },
+      "id": "if-priority-2",
+      "name": "High-Fit or Agreed Client?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appYOUR_AIRTABLE_BASE_ID",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "Qualified_B2B_Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead ID": "={{ $json.body.lead_id }}",
+            "Target Company": "={{ $json.body.target_company }}",
+            "Client Company": "={{ $json.body.company }}",
+            "Contact Name": "={{ $json.body.client_name }}",
+            "Primary Contact": "={{ ($json.body.contacts && $json.body.contacts[0]) ? $json.body.contacts[0].value : '' }}",
+            "Fit Score": "={{ $json.body.fit_score }}",
+            "Status": "={{ $json.body.status }}",
+            "Budget": "={{ $json.body.budget }}",
+            "Services": "={{ ($json.body.matched_services || []).join(', ') }}",
+            "Operator Note": "={{ $json.body.operator_note || '' }}",
+            "Source URL": "={{ $json.body.url }}"
+          }
+        }
+      },
+      "id": "airtable-create-3",
+      "name": "Save Lead to Airtable CRM",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [720, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true, \"lead_id\": $json.body ? $json.body.lead_id : null, \"synced\": true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-ok-4",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Client Lead Bot Webhook": {
+      "main": [
+        [
+          {
+            "node": "High-Fit or Agreed Client?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High-Fit or Agreed Client?": {
+      "main": [
+        [
+          {
+            "node": "Save Lead to Airtable CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead to Airtable CRM": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Importable n8n workflow that ingests qualified/agreed B2B leads from Client Lead Bot via CRM_WEBHOOK_URL into Airtable."
+  }
+}
